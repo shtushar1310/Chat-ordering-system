@@ -1,0 +1,52 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+!.env.test
+*.pem
+*.key
+*.crt
+*.p12
+
+# Local project instruction files
+GEMINI.md
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated RAG / vector indexes
+ai-integration/faiss_index/dense/
+ai-integration/faiss_index/sparse/
+*.faiss
+*.pkl
+
+# Frontend / Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
