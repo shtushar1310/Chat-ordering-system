@@ -4,6 +4,7 @@ from typing import Any
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -12,6 +13,12 @@ from app.agent import build_agent, run_approval, run_chat
 load_dotenv()
 
 app = FastAPI(title="Order Agent AI Integration")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 _agent: Any | None = None
 
@@ -54,9 +61,17 @@ def get_agent() -> Any:
             detail="LLM_MODEL is not configured in .env",
         )
 
+    model_provider = os.getenv("LLM_PROVIDER", "").strip() or None
     from langchain.chat_models import init_chat_model
 
-    model = init_chat_model(model_name)
+    try:
+        model = init_chat_model(model_name, model_provider=model_provider)
+    except (ValueError, ImportError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Could not initialize LLM_MODEL '{model_name}': {exc}",
+        ) from exc
+
     _agent = build_agent(model)
     return _agent
 
