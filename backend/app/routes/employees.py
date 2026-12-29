@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models import Employee, EmployeeRole, LeaveBalance
 from app.schemas import (
+    BalanceRolloverRequest,
+    BalanceRolloverResponse,
     EmployeeCreate,
     EmployeeRead,
     EmployeeUpdate,
@@ -109,6 +111,37 @@ def get_employee_balances(
         return leave_service.get_balances(db, employee_id)
     except leave_service.LeaveNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@router.post("/balances/rollover", response_model=BalanceRolloverResponse)
+def rollover_balances(
+    payload: BalanceRolloverRequest,
+    _hr: HrEmployee,
+    db: DbSession,
+) -> BalanceRolloverResponse:
+    created, skipped = leave_service.rollover_balances(
+        db, year=payload.year, total_days=payload.total_days
+    )
+    return BalanceRolloverResponse(
+        year=payload.year, created_count=created, skipped_count=skipped
+    )
+
+
+@router.get("/{employee_id}/team", response_model=list[EmployeeRead])
+def get_employee_team(
+    employee_id: int, current_employee: CurrentEmployee, db: DbSession
+) -> list[Employee]:
+    if current_employee.role != EmployeeRole.HR and current_employee.id != employee_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only view your own team",
+        )
+    if employee_service.get_employee(db, employee_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Employee {employee_id} not found",
+        )
+    return employee_service.list_direct_reports(db, employee_id)
 
 
 @router.put("/{employee_id}/balances/{year}", response_model=LeaveBalanceRead)

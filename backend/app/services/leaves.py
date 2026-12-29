@@ -88,6 +88,37 @@ def upsert_balance(
     return balance
 
 
+def rollover_balances(
+    db: Session, year: int, total_days: int
+) -> tuple[int, int]:
+    """Create annual leave balance rows for all active employees missing one."""
+    active_ids = list(
+        db.scalars(select(Employee.id).where(Employee.is_active.is_(True))).all()
+    )
+    existing_ids = set(
+        db.scalars(
+            select(LeaveBalance.employee_id).where(LeaveBalance.year == year)
+        ).all()
+    )
+    created = 0
+    skipped = 0
+    for emp_id in active_ids:
+        if emp_id in existing_ids:
+            skipped += 1
+            continue
+        db.add(
+            LeaveBalance(
+                employee_id=emp_id,
+                year=year,
+                total_days=total_days,
+                used_days=0,
+            )
+        )
+        created += 1
+    db.commit()
+    return created, skipped
+
+
 def _has_overlap(db: Session, employee_id: int, payload: LeaveRequestCreate) -> bool:
     overlapping = db.scalar(
         select(LeaveRequest.id)

@@ -72,6 +72,22 @@ class TokenResponse(BaseModel):
     employee: EmployeeRead
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1)
+    new_password: str = Field(min_length=6, max_length=128)
+
+
+class BalanceRolloverRequest(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    total_days: int = Field(ge=0)
+
+
+class BalanceRolloverResponse(BaseModel):
+    year: int
+    created_count: int
+    skipped_count: int
+
+
 # --- Leave types & balances ---
 class LeaveTypeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)

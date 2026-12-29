@@ -122,3 +122,18 @@ def deactivate_employee(db: Session, employee_id: int) -> Employee | None:
     db.commit()
     db.refresh(employee)
     return employee
+
+
+def change_password(db: Session, employee: Employee, new_password: str) -> None:
+    employee.password_hash = hash_password(new_password)
+    db.commit()
+
+
+def list_direct_reports(db: Session, manager_id: int) -> list[Employee]:
+    return list(
+        db.scalars(
+            select(Employee)
+            .where(Employee.manager_id == manager_id)
+            .order_by(Employee.id)
+        ).all()
+    )

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import Employee
-from app.schemas import LoginRequest, MeResponse, TokenResponse
+from app.schemas import ChangePasswordRequest, LoginRequest, MeResponse, TokenResponse
 from app.security import create_access_token, get_current_employee, verify_password
 from app.services import employees as employee_service
 from app.services import leaves as leave_service
@@ -39,3 +39,18 @@ def get_me(current_employee: CurrentEmployee, db: DbSession) -> MeResponse:
         db, current_employee.id, date.today().year
     )
     return MeResponse(employee=current_employee, current_year_balance=balance)
+
+
+@router.post("/change-password")
+def change_password(
+    payload: ChangePasswordRequest,
+    current_employee: CurrentEmployee,
+    db: DbSession,
+) -> dict[str, str]:
+    if not verify_password(payload.current_password, current_employee.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    employee_service.change_password(db, current_employee, payload.new_password)
+    return {"message": "Password updated successfully"}

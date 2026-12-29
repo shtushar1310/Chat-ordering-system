@@ -48,6 +48,11 @@ async def validation_exception_handler(
     )
 
 
+@app.get("/health", tags=["health"])
+def health_check() -> dict[str, str]:
+    return {"status": "ok"}
+
+
 app.include_router(auth.router)
 app.include_router(departments.router)
 app.include_router(employees.router)
