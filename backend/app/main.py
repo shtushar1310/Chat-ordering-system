@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.db import engine
 from app.models import Base
-from app.routes.orders import router as orders_router
+from app.routes import auth, departments, employees, exports, leaves
 
 
 @asynccontextmanager
@@ -17,7 +17,7 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     yield
 
 
-app = FastAPI(title="Order Agent Backend", lifespan=lifespan)
+app = FastAPI(title="Company Employee & Leave Management API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -30,9 +30,7 @@ app.add_middleware(
 async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={
-            "error": {"code": f"HTTP_{exc.status_code}", "message": str(exc.detail)}
-        },
+        content={"error": {"code": f"HTTP_{exc.status_code}", "message": str(exc.detail)}},
     )
 
 
@@ -50,4 +48,8 @@ async def validation_exception_handler(
     )
 
 
-app.include_router(orders_router)
+app.include_router(auth.router)
+app.include_router(departments.router)
+app.include_router(employees.router)
+app.include_router(leaves.router)
+app.include_router(exports.router)
